@@ -10,6 +10,7 @@ export interface StudentProfile {
   course: string
   institution: string
   subjects: string[]
+  examYear: number
   targetScore: number
   dailyStudyMinutes: number
   experienceLevel: ExperienceLevel

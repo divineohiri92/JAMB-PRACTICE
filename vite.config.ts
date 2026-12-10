@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'JAMB 350+ Learning Companion',
         short_name: 'JAMB 350+',
-        description: 'A focused, offline-ready JAMB study companion.',
+        description: 'Annual JAMB syllabus planning, CBT practice and offline study.',
         theme_color: '#102b45',
         background_color: '#f7f8f5',
         display: 'standalone',

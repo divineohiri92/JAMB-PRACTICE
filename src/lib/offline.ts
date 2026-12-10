@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { getUpcomingJambYear } from './examYear'
 import type { Attempt, Lesson, Question, StudentProfile, Topic } from '../types'
 
 interface SavedAnswer {
@@ -28,6 +29,13 @@ interface LessonCompletion {
   completedAt: string
   syncedAt?: string
 }
+interface SyllabusProgressRecord {
+  id: string
+  ownerId: string
+  examYear: number
+  coveredUnitIds: string[]
+  updatedAt: string
+}
 interface DraftQuestion extends Question {
   ownerId: string
   importedAt: string
@@ -52,6 +60,7 @@ interface LearningDB extends DBSchema {
   questionSets: { key: string; value: QuestionSet; indexes: { 'by-owner': string } }
   lessonDownloads: { key: string; value: LessonDownload; indexes: { 'by-owner': string } }
   lessonCompletions: { key: string; value: LessonCompletion; indexes: { 'by-owner': string } }
+  syllabusProgress: { key: string; value: SyllabusProgressRecord; indexes: { 'by-owner': string } }
   localLessons: { key: string; value: LocalLesson; indexes: { 'by-owner': string } }
   localTopics: { key: string; value: LocalTopic; indexes: { 'by-owner': string } }
   draftQuestions: { key: string; value: DraftQuestion; indexes: { 'by-owner': string } }
@@ -59,7 +68,7 @@ interface LearningDB extends DBSchema {
 
 let database: Promise<IDBPDatabase<LearningDB>> | undefined
 function db() {
-  database ??= openDB<LearningDB>('jamb-350-plus', 3, {
+  database ??= openDB<LearningDB>('jamb-350-plus', 4, {
     upgrade(database) {
       if (!database.objectStoreNames.contains('profiles')) database.createObjectStore('profiles', { keyPath: 'id' })
       if (!database.objectStoreNames.contains('savedAnswers')) {
@@ -87,6 +96,10 @@ function db() {
         const completions = database.createObjectStore('lessonCompletions', { keyPath: 'id' })
         completions.createIndex('by-owner', 'ownerId')
       }
+      if (!database.objectStoreNames.contains('syllabusProgress')) {
+        const syllabusProgress = database.createObjectStore('syllabusProgress', { keyPath: 'id' })
+        syllabusProgress.createIndex('by-owner', 'ownerId')
+      }
       if (!database.objectStoreNames.contains('localLessons')) {
         const localLessons = database.createObjectStore('localLessons', { keyPath: 'id' })
         localLessons.createIndex('by-owner', 'ownerId')
@@ -104,7 +117,11 @@ function db() {
   return database
 }
 
-export const getLocalProfile = async (ownerId: string) => (await db()).get('profiles', ownerId)
+export async function getLocalProfile(ownerId: string) {
+  const profile = await (await db()).get('profiles', ownerId)
+  return profile ? { ...profile, examYear: Number(profile.examYear ?? getUpcomingJambYear()) } : undefined
+}
+
 export const saveLocalProfile = async (ownerId: string, profile: StudentProfile) =>
   (await db()).put('profiles', { ...profile, id: ownerId })
 
@@ -145,6 +162,10 @@ export async function markAttemptSynced(attemptId: string) {
 export async function cacheQuestionSet(ownerId: string, subjectId: string, questions: Question[]) {
   const set: QuestionSet = { id: `${ownerId}:${subjectId}`, ownerId, subjectId, questions, savedAt: new Date().toISOString() }
   await (await db()).put('questionSets', set)
+}
+
+export async function getCachedQuestionSets(ownerId: string) {
+  return (await db()).getAllFromIndex('questionSets', 'by-owner', ownerId)
 }
 
 export async function getCachedQuestions(ownerId: string, subjectIds?: string[]) {
@@ -217,6 +238,19 @@ export async function getCompletedLessons(ownerId: string) {
   return completed.map((item) => item.lessonId)
 }
 
+export async function getSyllabusProgress(ownerId: string, examYear: number) {
+  const progress = await (await db()).get('syllabusProgress', `${ownerId}:${examYear}`)
+  return progress?.coveredUnitIds ?? []
+}
+
+export async function saveSyllabusProgress(ownerId: string, examYear: number, coveredUnitIds: string[]) {
+  const record: SyllabusProgressRecord = {
+    id: `${ownerId}:${examYear}`, ownerId, examYear,
+    coveredUnitIds: [...new Set(coveredUnitIds)], updatedAt: new Date().toISOString(),
+  }
+  await (await db()).put('syllabusProgress', record)
+}
+
 export async function migrateGuestData(ownerId: string) {
   const database = await db()
   const profile = await database.get('profiles', 'guest')
@@ -236,6 +270,12 @@ export async function migrateGuestData(ownerId: string) {
     const id = `${ownerId}:${item.lessonId}`
     const existing = await database.get('lessonCompletions', id)
     if (!existing?.syncedAt) await database.put('lessonCompletions', { ...item, id, ownerId })
+  }
+  const guestSyllabusProgress = await database.getAllFromIndex('syllabusProgress', 'by-owner', 'guest')
+  for (const item of guestSyllabusProgress) {
+    const id = `${ownerId}:${item.examYear}`
+    const existing = await database.get('syllabusProgress', id)
+    if (!existing) await database.put('syllabusProgress', { ...item, id, ownerId })
   }
 }
 

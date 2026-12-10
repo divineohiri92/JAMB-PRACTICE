@@ -13,13 +13,14 @@ CSV tests cover a valid example, quoted commas/doubled quotes, missing headers, 
 ## Browser/local-mode smoke test
 
 1. Start with no `.env.local` or blank Supabase values. Confirm the account dialog explicitly says local mode, not connected.
-2. Complete onboarding. Confirm name, course, institution, four subjects including Use of English, target score, daily minutes and beginner/advanced choice persist after reload.
+2. Complete onboarding. Confirm the default exam year is JAMB 2027 as of December 2026; name, course, institution, four subjects including Use of English, target score, daily minutes and beginner/advanced choice persist after reload.
 3. Beginner: open the dashboard plan and confirm a foundation lesson appears before a practice step. Advanced: confirm the plan is practice-first and the CBT set ranks advanced/standard items first.
 4. Start practice, answer correctly and incorrectly. Confirm explanations, next/finish flow, attempt count, accuracy and topic feedback.
 5. Answer a topic twice with under 70% accuracy. Confirm it moves into “revisit next” and the plan surfaces a repair/review.
-6. Open a lesson, mark it complete, refresh, and verify local completion remains. Download the study pack and load the app offline; published downloaded lessons/questions should still be available.
-7. In local authoring mode, add a topic, create/publish a lesson, create a question and import the CSV template. Confirm changes stay local, and drafts do not appear in Learn/CBT.
-8. Use the browser application panel to verify the service worker caches app assets only; no Supabase/API response or auth token should appear in Cache Storage.
+6. Open **Syllabus**. For JAMB 2027, mark one topic covered; switch to 2028 and confirm the check-off is separate, then return to 2027 and reload to confirm it persisted. Inspect the offline-pack inventory (selected subjects, outline/lesson/question counts, saved answers, attempts and progress). Save or refresh while online, then load the app offline and use **Syllabus**, **Learn** and **CBT practice**; confirm downloaded lesson notes, questions/explanations and local answers remain available. The syllabus screen must label its outline as general and not verified against a year-specific official JAMB syllabus.
+7. Open a lesson, mark it complete, refresh, and verify local completion remains. When signed in, confirm attempts and lesson completions sync after reconnecting; syllabus check-offs remain local to that device.
+8. In local authoring mode, add a topic, create/publish a lesson, create a question and import the CSV template. Confirm changes stay local, and drafts do not appear in Learn/CBT.
+9. Use the browser application panel to verify the service worker caches app assets only; no Supabase/API response or auth token should appear in Cache Storage.
 
 ## Supabase integration test (requires a configured project)
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, Clock3, GraduationCap, Moon, Sun, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Clock3, GraduationCap, Moon, Sun, Target } from 'lucide-react'
 import { courses, subjects } from '../data/learning'
+import { getExamYearOptions, getUpcomingJambYear, withSelectedExamYear } from '../lib/examYear'
 import type { ExperienceLevel, StudentProfile } from '../types'
 
 export type ProfileDraft = Omit<StudentProfile, 'id' | 'updatedAt'>
@@ -24,6 +25,8 @@ export function Onboarding({ initial, onSave, onCancel, saving = false, isDark, 
   const [institution, setInstitution] = useState(initial?.institution ?? '')
   const [experience, setExperience] = useState<ExperienceLevel>(initial?.experienceLevel ?? 'beginner')
   const [selected, setSelected] = useState<string[]>(initial?.subjects ?? defaultSubjects)
+  const [examYear, setExamYear] = useState(initial?.examYear ?? getUpcomingJambYear())
+  const examYearOptions = withSelectedExamYear(getExamYearOptions(), initial?.examYear)
   const [targetScore, setTargetScore] = useState(initial?.targetScore ?? 350)
   const [dailyStudyMinutes, setDailyStudyMinutes] = useState(initial?.dailyStudyMinutes ?? 60)
   const [error, setError] = useState('')
@@ -44,7 +47,7 @@ export function Onboarding({ initial, onSave, onCancel, saving = false, isDark, 
     }
     await onSave({
       displayName: name.trim(), course: course === 'Other' ? otherCourse.trim() : course,
-      institution: institution.trim(), subjects: selected, targetScore, dailyStudyMinutes, experienceLevel: experience,
+      institution: institution.trim(), subjects: selected, examYear, targetScore, dailyStudyMinutes, experienceLevel: experience,
     })
   }
 
@@ -88,7 +91,8 @@ export function Onboarding({ initial, onSave, onCancel, saving = false, isDark, 
           ) : (
             <>
               <h1>Set your<br /><em>starting line.</em></h1>
-              <p className="onboarding-intro">Your subject combination shapes your lessons and practice sets. English is required for JAMB UTME.</p>
+              <p className="onboarding-intro">Choose your exam cycle and four subjects. Your syllabus checklist, practice and offline pack will follow this plan.</p>
+              <div className="exam-year-selection"><span className="experience-icon cool"><CalendarDays size={18} /></span><span className="exam-year-copy"><strong>JAMB exam year</strong><small>Pick the cycle you’re preparing for</small></span><label className="exam-year-select"><span className="sr-only">JAMB exam year</span><select value={examYear} onChange={(event) => setExamYear(Number(event.target.value))}>{examYearOptions.map((year) => <option value={year} key={year}>JAMB {year}</option>)}</select></label></div>
               <div className="subject-picker-heading"><span className="field-label">Your four UTME subjects</span><span className={`subject-count ${selected.length === 4 ? 'complete' : ''}`}>{selected.length} of 4 selected</span></div>
               <div className="subject-picker">
                 {subjects.map((subject) => {

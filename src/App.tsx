@@ -7,6 +7,7 @@ import { Sidebar, type Page } from './components/Sidebar'
 import { StudyDownloads } from './components/StudyDownloads'
 const Dashboard = lazy(() => import('./components/Dashboard').then((module) => ({ default: module.Dashboard })))
 const Learn = lazy(() => import('./components/Learn').then((module) => ({ default: module.Learn })))
+const Syllabus = lazy(() => import('./components/Syllabus').then((module) => ({ default: module.Syllabus })))
 const Practice = lazy(() => import('./components/Practice').then((module) => ({ default: module.Practice })))
 const Progress = lazy(() => import('./components/Progress').then((module) => ({ default: module.Progress })))
 const Tutor = lazy(() => import('./components/Tutor').then((module) => ({ default: module.Tutor })))
@@ -19,13 +20,14 @@ import { supabase, supabaseConfigured } from './lib/supabase'
 import { resolveThemePreference, THEME_STORAGE_KEY, type Theme } from './lib/theme'
 import type { Attempt, Lesson, Question, StudentProfile, Topic, TutorReply } from './types'
 import './styles.css'
+import './syllabus.css'
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
-const pageTitles: Record<Page, string> = { home: 'Your study desk', learn: 'Learn a topic', practice: 'CBT practice', progress: 'Your progress', tutor: 'Study buddy', content: 'Content studio' }
+const pageTitles: Record<Page, string> = { home: 'Your study desk', syllabus: 'JAMB syllabus', learn: 'Learn a topic', practice: 'CBT practice', progress: 'Your progress', tutor: 'Study buddy', content: 'Content studio' }
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -205,6 +207,20 @@ export default function App() {
     } finally { setSavingProfile(false) }
   }, [user])
 
+  const updateExamYear = useCallback(async (examYear: number) => {
+    if (!profile || !Number.isInteger(examYear) || examYear < 2026 || examYear > 2100) return
+    const updated: StudentProfile = { ...profile, examYear, updatedAt: new Date().toISOString() }
+    setProfile(updated)
+    try {
+      await saveStudentProfile(updated, user && supabase ? supabase : null)
+      setProfileSyncPending(false)
+      setNotice(`Your study plan is now set for JAMB ${examYear}.`)
+    } catch {
+      setProfileSyncPending(Boolean(user))
+      setNotice(`JAMB ${examYear} is saved on this device. Cloud sync will retry when available.`)
+    }
+  }, [profile, user])
+
   const startPractice = useCallback((subjectId?: string, topicId?: string) => {
     setPracticeSubjectId(subjectId ?? null); setPracticeTopicId(topicId ?? null); setPage('practice')
   }, [])
@@ -298,6 +314,7 @@ export default function App() {
       <div className="main-page-content">
         <Suspense fallback={<div className="screen-loading"><span className="thinking-pulse" />Loading this part of your study desk…</div>}>
         {page === 'home' && <Dashboard profile={profile} attempts={attempts} mastery={mastery} plan={plan} lessons={lessons} online={online} onPractice={startPractice} onLearn={openLesson} onTutor={() => setPage('tutor')} onDownload={() => setDownloadsOpen(true)} />}
+        {page === 'syllabus' && <Syllabus profile={profile} lessons={lessons} questions={questions} onExamYearChange={updateExamYear} onPractice={startPractice} onLearn={openLesson} />}
         {page === 'learn' && <Learn lessons={lessons} questions={questions} profile={profile} selectedLessonId={selectedLessonId} onSelectLesson={setSelectedLessonId} onPractice={(subjectId, topicId) => startPractice(subjectId, topicId)} onDownload={(lesson) => { void cacheLesson(ownerId, lesson).then(() => setNotice('Lesson saved for offline study.')).catch(() => setNotice('Could not save that lesson. Check device storage.')) }} onComplete={(lessonId) => void completeLesson(lessonId)} completedLessonIds={completedLessonIds} />}
         {page === 'practice' && <Practice key={`${practiceSubjectId ?? 'all'}:${practiceTopicId ?? 'any'}`} questions={questions} profile={profile} initialSubjectId={practiceSubjectId} initialTopicId={practiceTopicId} onAttempt={(question, selected) => void submitAttempt(question, selected)} onFinish={() => { if (user && supabase && navigator.onLine) void syncOfflineAttempts(supabase, profile.id) }} onProgress={() => setPage('progress')} />}
         {page === 'progress' && <Progress profile={profile} attempts={attempts} mastery={mastery} onPractice={startPractice} onLearn={(lessonId) => openLesson(lessonId)} />}
@@ -308,6 +325,6 @@ export default function App() {
       <footer className="app-footer"><span>JAMB 350+ <i>·</i> Study with a plan</span><span>{contentOrigin === 'supabase' ? <><Wifi size={13} /> Shared content bank</> : contentOrigin === 'offline' ? <><WifiOff size={13} /> Downloaded content</> : <><BookOpen size={13} /> Starter content pack</>}</span><button onClick={() => setEditProfile(true)}><Settings2 size={13} /> Preferences</button><button onClick={() => setAuthOpen(true)}>{user ? 'Account' : 'Save progress to cloud'}</button></footer>
     </main>
     {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} signedIn={Boolean(user)} />}
-    <StudyDownloads open={downloadsOpen} profile={profile} lessons={lessons} questions={questions} onClose={() => setDownloadsOpen(false)} />
+    <StudyDownloads open={downloadsOpen} online={online} profile={profile} lessons={lessons} questions={questions} onClose={() => setDownloadsOpen(false)} />
   </div>
 }

@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { lessons as starterLessons, questions as starterQuestions, starterTopics } from '../data/learning'
+import { getUpcomingJambYear } from './examYear'
 import { cacheLesson, cacheQuestionSet, completeLesson, getCachedQuestions, getCompletedLessons, getDownloadedLessons, getImportedQuestions, getLocalAttempts, getLocalLessons, getLocalTopics, getPendingLessonCompletions, getQueuedAttempts, markAttemptSynced, markLessonCompletionSynced, recordAnswer, removeStaleDownloadedLessons, saveImportedQuestions, saveLocalLesson, saveLocalProfile, saveLocalTopic } from './offline'
 import type { Attempt, Lesson, Question, StudentProfile, StudyStep, Topic } from '../types'
 
@@ -150,8 +151,9 @@ export async function loadStudentProfile(client: SupabaseClient, user: User) {
   if (!data) return null
   const profile: StudentProfile = {
     id: user.id, displayName: data.display_name ?? user.user_metadata?.name ?? '', course: data.course ?? '',
-    institution: data.institution ?? '', subjects: data.subjects ?? [], targetScore: data.target_score ?? 350,
-    dailyStudyMinutes: data.daily_study_minutes ?? 60, experienceLevel: data.experience_level ?? 'beginner',
+    institution: data.institution ?? '', subjects: data.subjects ?? [], examYear: Number(data.exam_year ?? getUpcomingJambYear()),
+    targetScore: data.target_score ?? 350, dailyStudyMinutes: data.daily_study_minutes ?? 60,
+    experienceLevel: data.experience_level ?? 'beginner',
     updatedAt: data.updated_at ?? new Date().toISOString(),
   }
   await saveLocalProfile(user.id, profile)
@@ -163,8 +165,9 @@ export async function saveStudentProfile(profile: StudentProfile, client?: Supab
   if (!client) return
   const { error } = await client.from('student_profiles').upsert({
     user_id: profile.id, display_name: profile.displayName, course: profile.course, institution: profile.institution,
-    subjects: profile.subjects, target_score: profile.targetScore, daily_study_minutes: profile.dailyStudyMinutes,
-    experience_level: profile.experienceLevel, updated_at: new Date().toISOString(),
+    subjects: profile.subjects, exam_year: profile.examYear, target_score: profile.targetScore,
+    daily_study_minutes: profile.dailyStudyMinutes, experience_level: profile.experienceLevel,
+    updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' })
   if (error) throw error
 }

@@ -5,7 +5,7 @@ import type { Attempt, StudentProfile } from '../types'
 
 const profile: StudentProfile = {
   id: 'guest', displayName: 'Ayo', course: 'Engineering', institution: 'University of Lagos',
-  subjects: ['english', 'mathematics', 'physics', 'chemistry'], targetScore: 350,
+  subjects: ['english', 'mathematics', 'physics', 'chemistry'], examYear: 2027, targetScore: 350,
   dailyStudyMinutes: 60, experienceLevel: 'beginner', updatedAt: new Date().toISOString(),
 }
 const attempts: Attempt[] = [

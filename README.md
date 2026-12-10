@@ -1,17 +1,17 @@
 # JAMB 350+
 
-A web-first JAMB study companion built for low-bandwidth use: personalised onboarding, lesson → practice → revisit progression, CBT marking, local-first progress, an editorial content studio, a persistent light/dark theme and an optional secure Gemini tutor. The theme follows the device preference until the learner chooses a mode.
+A web-first JAMB study companion built for low-bandwidth use: personalised onboarding, selectable annual UTME cycles, a syllabus checklist for the 11 currently supported subjects, lesson → practice → revisit progression, CBT marking, detailed offline packs, local-first progress, an editorial content studio, a persistent light/dark theme and an optional secure Gemini tutor. The theme follows the device preference until the learner chooses a mode.
 
-> **Content note:** the repository includes a small, reviewed *starter* set of original practice questions and concept notes. They are not represented as official JAMB past questions or a complete syllabus. Add and editorially verify authorised curriculum material in the content studio before treating the bank as comprehensive.
+> **Content note:** the syllabus planner is a structured study outline, not a copy of JAMB's official or year-specific syllabus. The repository also includes a small, reviewed *starter* set of original practice questions and concept notes; they are not official JAMB past questions or a complete content bank. Confirm annual changes and prescribed reading texts with JAMB, then add and editorially verify authorised material in the content studio.
 
 ## Stack and architecture
 
 - **Web app:** React 18, TypeScript, Vite, Tailwind CSS, responsive CSS components, Vite PWA / Workbox.
 - **Persistent cloud services (optional until configured):** Supabase Auth, PostgreSQL, Storage and Edge Functions. The browser uses only the Supabase project URL and public anon/publishable key.
-- **Local-first/offline:** IndexedDB stores the student profile, downloaded published lessons/question sets, saved answers, lesson completion, locally authored content and an attempt outbox. On reconnect, authenticated attempts and lesson completions are upserted to the student's account. The service worker precaches the static app shell and build assets only; it does **not** cache authenticated API responses, auth tokens or student records.
+- **Local-first/offline:** IndexedDB stores the student profile and JAMB exam year, syllabus check-offs partitioned by exam year, downloaded published lessons/question sets, saved answers, lesson completion, locally authored content and an attempt outbox. On reconnect, authenticated attempts and lesson completions are upserted to the student's account. The service worker precaches the static app shell and build assets only; it does **not** cache authenticated API responses, auth tokens or student records.
 - **AI:** the browser invokes only `supabase/functions/ai-tutor`. The function verifies the user, checks an atomic per-user quota, retrieves at most one published lesson, and sends the question plus a bounded lesson excerpt to Gemini. It never sends a student's email, password, profile, attempt history or account ID to Google. When the function, network, model or free quota is unavailable, it returns a structured offline-style teaching scaffold. CBT, marking, progress and planning do not depend on AI.
 
-The first visit works in **local mode** without Supabase. Onboarding still captures name, course, institution, four UTME subjects (Use of English required), target score, daily study time, and beginner/advanced track. These inputs drive a local deterministic plan. Configure Supabase to enable accounts and cloud persistence; do not describe a project as connected until its URL/key and deployed function have been tested.
+The first visit works in **local mode** without Supabase. Onboarding captures name, course, institution, the target JAMB year, four UTME subjects (Use of English required), target score, daily study time, and beginner/advanced track. The learner can change exam year later in the syllabus planner; syllabus check-offs are saved separately per year on that device. These inputs drive a local deterministic plan. Configure Supabase to enable accounts and cloud persistence; do not describe a project as connected until its URL/key and deployed function have been tested.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ The Vite server binds to `0.0.0.0` for preview environments. Production output i
 
 ## Supabase setup
 
-1. Create a Supabase project on a plan that fits your expected usage. Apply `supabase/migrations/202612100001_initial_schema.sql` using the Supabase CLI (`supabase link --project-ref <project-ref>` then `supabase db push`) or paste the migration into the SQL editor. The migration creates the schema, RLS policies, private lesson-media bucket, indexes, quota RPC, sample syllabus catalog, eight starter lessons and original-practice bank.
+1. Create a Supabase project on a plan that fits your expected usage. For a fresh database, apply the initial-schema SQL followed by the exam-year migration in the Supabase SQL editor. If using `supabase db push`, first confirm the local migration history matches the project's recorded migration history. For an existing database with the initial schema, apply only the exam-year migration. The initial migration creates the schema, RLS policies, private lesson-media bucket, indexes, quota RPC, sample content and original-practice bank; the follow-up adds the learner's exam-year field.
 2. In **Project Settings → API**, copy the project URL and public anon/publishable key into a local `.env.local` or the frontend host's environment settings:
 
    ```dotenv
@@ -55,7 +55,7 @@ The Vite server binds to `0.0.0.0` for preview environments. Production output i
 | Table | Purpose / access |
 |---|---|
 | `profiles` | Auth user role; students can read their own role, cannot self-promote. |
-| `student_profiles` | Course, institution, four subjects, target score, daily minutes and learner level; owner-only RLS. |
+| `student_profiles` | Course, institution, four subjects, target JAMB year, target score, daily minutes and learner level; owner-only RLS. |
 | `subjects`, `topics` | Published syllabus catalog; public reads, admin writes. |
 | `lessons` | Markdown-style learning material, level, status, estimated minutes; students can read published rows only. |
 | `questions` | Four-option item, answer, explanation, subject/topic, difficulty, year, provenance, verification and publication; students can read published rows only. |
@@ -117,12 +117,12 @@ JWT verification stays enabled in `supabase/config.toml`. Sign in through the ap
 
 ## Personalisation and learning progression
 
-The onboarding profile determines the user's subject set, target, daily time and experience track. Beginner plans prioritise a concept lesson before practice; advanced plans use a timed/denser practice-first pattern. Answers are grouped by topic. After at least two attempts, topics below 70% accuracy move into revision priorities and the deterministic planner surfaces a repair/review step. Lesson completion, profile and authenticated question attempts are stored persistently; local attempts are queued for sync when connectivity returns. The score estimate is explicitly labelled directional—not a predicted JAMB score.
+The onboarding profile determines the user's target JAMB year, subject set, score goal, daily time and experience track. The default cycle advances as the calendar moves on; learners can select another exam year. The syllabus page provides a checklist and coverage tracker for each selected subject, with syllabus check-offs stored separately by year. Beginner plans prioritise a concept lesson before practice; advanced plans use a timed/denser practice-first pattern. Answers are grouped by topic. After at least two attempts, topics below 70% accuracy move into revision priorities and the deterministic planner surfaces a repair/review step. Lesson completion, profile and authenticated question attempts are stored persistently; local attempts are queued for sync when connectivity returns. The score estimate is explicitly labelled directional—not a predicted JAMB score.
 
 ## PWA and low-bandwidth notes
 
 - The installable manifest, icons, auto-updating service worker and static asset precache are generated by Vite PWA.
-- Published lessons and question sets can be saved into IndexedDB from the download panel. Saved answers and the sync queue are also in IndexedDB. Data is partitioned by the authenticated user ID (or the local `guest` workspace).
+- The detailed download panel shows the selected JAMB year, four-subject mix, general topic-outline counts, published lesson/question counts, what is cached by subject, saved answers and local progress. Load the app online once, save/refresh the pack, then use **Syllabus**, **Learn** and **CBT practice** offline. Published lessons and question sets are saved into IndexedDB; answers, attempts, lesson completions and syllabus check-offs are also stored locally. Signed-in attempts and lesson completions sync online; syllabus check-offs stay on that device and are partitioned by exam year. Data is partitioned by authenticated user ID (or the local `guest` workspace).
 - The service worker only precaches versioned app files. Do not add a runtime cache for Supabase Auth, student profile, attempts, AI responses or other private API routes.
 - Student records are not sent to analytics vendors. There is no paid question-bank API, paid AI dependency for exam practice, or external analytics integration.
 - The app uses small vector icons, responsive layouts, lazy-loaded screens, bounded data queries and indexed database access. Confirm Supabase/host free-tier quotas for your traffic; do not silently upgrade to a paid tier.
@@ -145,4 +145,4 @@ npm test
 npm run build
 ```
 
-The unit suite checks CSV quoting/validation, weak-topic mastery, published-only lesson selection, and exact daily study-plan time allocation. Before production, also run the manual Supabase/RLS and offline test checklist in [`docs/TESTING.md`](docs/TESTING.md).
+The unit suite checks CSV quoting/validation, weak-topic mastery, published-only lesson selection, exact daily study-plan time allocation, rolling JAMB year defaults and syllabus-outline coverage for every supported subject. Before production, also run the manual Supabase/RLS and offline test checklist in [`docs/TESTING.md`](docs/TESTING.md).

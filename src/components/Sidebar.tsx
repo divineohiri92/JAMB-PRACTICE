@@ -1,6 +1,6 @@
-import { BookOpenCheck, Brain, ChartNoAxesColumnIncreasing, CircleHelp, GraduationCap, Home, Layers3, ListChecks, LogOut, Menu, Settings2, Sparkles, WifiOff, X } from 'lucide-react'
+import { BookOpenCheck, Brain, ChartNoAxesColumnIncreasing, CircleHelp, ClipboardList, GraduationCap, Home, Layers3, ListChecks, LogOut, Menu, Settings2, Sparkles, WifiOff, X } from 'lucide-react'
 
-export type Page = 'home' | 'learn' | 'practice' | 'progress' | 'tutor' | 'content'
+export type Page = 'home' | 'syllabus' | 'learn' | 'practice' | 'progress' | 'tutor' | 'content'
 interface Props {
   page: Page
   onNavigate: (page: Page) => void
@@ -18,6 +18,7 @@ interface Props {
 
 const mainLinks: { id: Page; label: string; icon: typeof Home; subtitle: string }[] = [
   { id: 'home', label: 'Home', icon: Home, subtitle: 'Your study desk' },
+  { id: 'syllabus', label: 'Syllabus', icon: ClipboardList, subtitle: 'Your JAMB year map' },
   { id: 'learn', label: 'Learn', icon: BookOpenCheck, subtitle: 'Lessons & notes' },
   { id: 'practice', label: 'CBT practice', icon: ListChecks, subtitle: 'Test your recall' },
 ]
@@ -26,9 +27,9 @@ const journeyLinks: { id: Page; label: string; icon: typeof Home; subtitle: stri
   { id: 'tutor', label: 'AI study buddy', icon: Sparkles, subtitle: 'Ask for an explanation' },
 ]
 const mobileLinks: { id: Page; label: string; icon: typeof Home }[] = [
-  { id: 'home', label: 'Home', icon: Home }, { id: 'learn', label: 'Learn', icon: BookOpenCheck },
-  { id: 'practice', label: 'Practice', icon: ListChecks }, { id: 'progress', label: 'Progress', icon: ChartNoAxesColumnIncreasing },
-  { id: 'tutor', label: 'Tutor', icon: Sparkles },
+  { id: 'home', label: 'Home', icon: Home }, { id: 'syllabus', label: 'Syllabus', icon: ClipboardList },
+  { id: 'learn', label: 'Learn', icon: BookOpenCheck }, { id: 'practice', label: 'Practice', icon: ListChecks },
+  { id: 'progress', label: 'Progress', icon: ChartNoAxesColumnIncreasing }, { id: 'tutor', label: 'Tutor', icon: Sparkles },
 ]
 
 export function Sidebar(props: Props) {

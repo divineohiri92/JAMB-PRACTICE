@@ -1,0 +1,2 @@
+subject_id,topic_id,question_text,option_a,option_b,option_c,option_d,correct_answer,explanation,difficulty,exam_year,source_classification,verification_status,status
+physics,uniform-acceleration,"A car increases its speed from 2 m/s to 14 m/s in 4 s. What is its average acceleration?",2 m/s²,3 m/s²,4 m/s²,6 m/s²,B,"Use a = (v − u) / t = (14 − 2) / 4 = 3 m/s². This is an original example, not an official JAMB past question.",standard,,original_practice,verified,published

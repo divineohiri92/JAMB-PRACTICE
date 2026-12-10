@@ -1,0 +1,4 @@
+project_id = "jamb-350-plus"
+
+[functions.ai-tutor]
+verify_jwt = true
